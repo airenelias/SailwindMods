@@ -1,0 +1,46 @@
+# ===========================
+# Common Unity Ignore Rules (based on .collabignore)
+# ===========================
+
+# OS Generated
+# ============
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+Icon?
+ehthumbs.db
+[Tt]humbs.db
+[Dd]esktop.ini
+
+# Visual Studio / MonoDevelop generated
+# =====================================
+[Ee]xported[Oo]bj/
+*.userprefs
+*.pidb
+*.suo
+*.user
+*.unityproj
+*.booproj
+
+# Unity generated
+# ===============
+[Oo]bj/
+[Bb]uild
+sysinfo.txt
+*.stackdump
+
+# Git needs explicit exclusions for Unity's generated cache and build folders.
+/[Ll]ibrary/
+/[Tt]emp/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Bb]uilds/
+/[Aa]sset[Bb]undles/
+/.vs/
+/.idea/
+*.opendb
+*.VC.db
+*.log
+
+# Keep all source .meta files to preserve Unity asset references.

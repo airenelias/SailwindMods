@@ -1,0 +1,71 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Title>Freehand Charting</Title>
+    <Version>1.0.0</Version>
+    <Description>Freehand drawing for charting kit</Description>
+    <Copyright>airenelias</Copyright>
+    <StaticID>com.airenelias.freehandcharting</StaticID>
+    <RootNamespace>FreehandCharting</RootNamespace>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <AssemblyTitle>$(Title)</AssemblyTitle>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <!-- Use Sailwind's Mono libraries, including Reflection.Emit for Harmony. -->
+    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
+    <NoStdLib>true</NoStdLib>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <AssetBundlePath>$(MSBuildProjectDirectory)\..\FreehandChartingAssets\AssetBundles\freehandcharting.assets</AssetBundlePath>
+    <GameFolder Condition="'$(GameFolder)' == ''">D:\Steam\steamapps\common\Sailwind</GameFolder>
+    <ManagedFolder>$(GameFolder)\Sailwind_Data\Managed</ManagedFolder>
+    <InstallFolder Condition="'$(InstallFolder)' == ''">$(GameFolder)\BepInEx\plugins\$(MSBuildProjectName)</InstallFolder>
+    <DeployMod Condition="'$(DeployMod)' == ''">true</DeployMod>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="mscorlib;System;System.Core;netstandard;Assembly-CSharp;Oculus.VR;UnityEngine;UnityEngine.CoreModule;UnityEngine.AssetBundleModule;UnityEngine.IMGUIModule;UnityEngine.PhysicsModule;UnityEngine.TextRenderingModule;UnityEngine.JSONSerializeModule">
+      <HintPath>$(ManagedFolder)\%(Identity).dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="BepInEx;0Harmony">
+      <HintPath>$(GameFolder)\BepInEx\core\%(Identity).dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Content Include="$(AssetBundlePath)" Link="FreehandCharting.assets" CopyToOutputDirectory="PreserveNewest" />
+    <UpToDateCheckBuilt Include="$(InstallFolder)\$(AssemblyName).dll;$(InstallFolder)\FreehandCharting.assets" Condition="'$(DeployMod)' == 'true'" />
+  </ItemGroup>
+
+  <Target Name="PrepareChartingAssets" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Error Condition="!Exists('$(AssetBundlePath)')" Text="Build the asset bundle in the FreehandChartingAssets Unity project first." />
+    <Error Condition="!Exists('$(ManagedFolder)\Assembly-CSharp.dll') Or !Exists('$(GameFolder)\BepInEx\core\BepInEx.dll')" Text="Set GameFolder to a Sailwind installation with BepInEx 5." />
+  </Target>
+
+  <Target Name="GeneratePluginInfo" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <PluginInfoFile>$(IntermediateOutputPath)PluginInfo.g.cs</PluginInfoFile>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(PluginInfoFile)" Overwrite="true" WriteOnlyWhenDifferent="true"
+      Lines="namespace $(RootNamespace) {
+               public sealed partial class FreehandCharting {
+                 internal const string Id = &quot;$(StaticID)&quot;%3B
+                 internal const string PluginName = &quot;$(Title)&quot;%3B
+                 internal const string Version = &quot;$(Version)&quot;%3B
+               }
+             }" />
+    <ItemGroup>
+      <Compile Include="$(PluginInfoFile)" />
+      <FileWrites Include="$(PluginInfoFile)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="CopyArtifactsToInstallFolder" AfterTargets="Build" Condition="'$(DeployMod)' == 'true' And '$(DesignTimeBuild)' != 'true'">
+    <Copy SourceFiles="$(TargetPath);$(TargetDir)FreehandCharting.assets" DestinationFolder="$(InstallFolder)" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="CompleteCleanup" AfterTargets="Clean" Condition="'$(DeployMod)' == 'true' And '$(DesignTimeBuild)' != 'true'">
+    <Delete Files="$(InstallFolder)\$(TargetFileName);$(InstallFolder)\FreehandCharting.assets" />
+  </Target>
+</Project>

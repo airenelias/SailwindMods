@@ -1,0 +1,6 @@
+/.vs/
+/bin/
+/obj/
+*.user
+/FreehandCharting.dll
+__pycache__/

@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="FreehandCharting/FreehandCharting.csproj" />
+  <Project Path="FreehandChartingAssets/FreehandChartingAssets.csproj" Id="d1076263-7f1e-c185-7077-444953474cb2" />
+</Solution>
