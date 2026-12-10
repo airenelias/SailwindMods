@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <Title>Freehand Charting</Title>
     <Version>1.0.0</Version>
@@ -6,8 +6,12 @@
     <Copyright>airenelias</Copyright>
     <StaticID>com.airenelias.freehandcharting</StaticID>
     <RootNamespace>FreehandCharting</RootNamespace>
+    <RepositoryUrl>https://github.com/airenelias/SailwindMods</RepositoryUrl>
+    <BepInExDependency>BepInEx-BepInExPack-5.4.2305</BepInExDependency>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <AssemblyTitle>$(Title)</AssemblyTitle>
+    <PluginInfoFile>$(BaseIntermediateOutputPath)$(Configuration)\PluginInfo.cs</PluginInfoFile>
+    <ManifestFile>$(BaseIntermediateOutputPath)$(Configuration)\manifest.json</ManifestFile>
   </PropertyGroup>
 
   <PropertyGroup>
@@ -34,7 +38,11 @@
       <HintPath>$(GameFolder)\BepInEx\core\%(Identity).dll</HintPath>
       <Private>false</Private>
     </Reference>
-    <Content Include="$(AssetBundlePath)" Link="FreehandCharting.assets" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="$(PluginInfoFile)" />
+    <Content Include="$(AssetBundlePath)" Link="FreehandCharting.assets" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <UpToDateCheckBuilt Include="$(PluginInfoFile);$(ManifestFile)" />
+    <UpToDateCheckInput Include="README.md;CHANGELOG.md;icon.png;credits.txt;..\LICENSE" />
+    <UpToDateCheckBuilt Include="$(MSBuildProjectDirectory)\bin\$(Configuration)\$(MSBuildProjectName)-$(Version).zip" />
     <UpToDateCheckBuilt Include="$(InstallFolder)\$(AssemblyName).dll;$(InstallFolder)\FreehandCharting.assets" Condition="'$(DeployMod)' == 'true'" />
   </ItemGroup>
 
@@ -43,21 +51,14 @@
     <Error Condition="!Exists('$(ManagedFolder)\Assembly-CSharp.dll') Or !Exists('$(GameFolder)\BepInEx\core\BepInEx.dll')" Text="Set GameFolder to a Sailwind installation with BepInEx 5." />
   </Target>
 
-  <Target Name="GeneratePluginInfo" BeforeTargets="CoreCompile">
-    <PropertyGroup>
-      <PluginInfoFile>$(IntermediateOutputPath)PluginInfo.g.cs</PluginInfoFile>
-    </PropertyGroup>
+  <Target Name="GenerateBuildMetadata" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+    <MakeDir Directories="$(BaseIntermediateOutputPath)$(Configuration)" />
     <WriteLinesToFile File="$(PluginInfoFile)" Overwrite="true" WriteOnlyWhenDifferent="true"
-      Lines="namespace $(RootNamespace) {
-               public sealed partial class FreehandCharting {
-                 internal const string Id = &quot;$(StaticID)&quot;%3B
-                 internal const string PluginName = &quot;$(Title)&quot;%3B
-                 internal const string Version = &quot;$(Version)&quot;%3B
-               }
-             }" />
+      Lines="// &lt;auto-generated /&gt;&#xA;namespace $(RootNamespace)&#xA;{&#xA;    public sealed partial class FreehandCharting&#xA;    {&#xA;        internal const string Id = &quot;$(StaticID)&quot;%3B&#xA;        internal const string PluginName = &quot;$(Title)&quot;%3B&#xA;        internal const string Version = &quot;$(Version)&quot;%3B&#xA;    }&#xA;}" />
+    <WriteLinesToFile File="$(ManifestFile)" Overwrite="true" WriteOnlyWhenDifferent="true"
+      Lines="{&#xA;  &quot;name&quot;: &quot;$(MSBuildProjectName)&quot;,&#xA;  &quot;version_number&quot;: &quot;$(Version)&quot;,&#xA;  &quot;website_url&quot;: &quot;$(RepositoryUrl)&quot;,&#xA;  &quot;description&quot;: &quot;$(Description)&quot;,&#xA;  &quot;dependencies&quot;: [&quot;$(BepInExDependency)&quot;]&#xA;}" />
     <ItemGroup>
-      <Compile Include="$(PluginInfoFile)" />
-      <FileWrites Include="$(PluginInfoFile)" />
+      <FileWrites Include="$(PluginInfoFile);$(ManifestFile)" />
     </ItemGroup>
   </Target>
 
@@ -65,7 +66,24 @@
     <Copy SourceFiles="$(TargetPath);$(TargetDir)FreehandCharting.assets" DestinationFolder="$(InstallFolder)" SkipUnchangedFiles="true" />
   </Target>
 
-  <Target Name="CompleteCleanup" AfterTargets="Clean" Condition="'$(DeployMod)' == 'true' And '$(DesignTimeBuild)' != 'true'">
-    <Delete Files="$(InstallFolder)\$(TargetFileName);$(InstallFolder)\FreehandCharting.assets" />
+  <Target Name="SetPackagePaths">
+    <PropertyGroup>
+      <PackageFolder>$(TargetDir)$(MSBuildProjectName)-$(Version)</PackageFolder>
+      <PackageArchive>$(TargetDir)$(MSBuildProjectName)-$(Version).zip</PackageArchive>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="PackageMod" AfterTargets="Build" DependsOnTargets="SetPackagePaths" Condition="'$(DesignTimeBuild)' != 'true'">
+    <RemoveDir Directories="$(PackageFolder)" />
+    <Copy SourceFiles="$(TargetPath);$(TargetDir)FreehandCharting.assets" DestinationFolder="$(PackageFolder)\BepInEx\plugins\$(MSBuildProjectName)" />
+    <Copy SourceFiles="$(ManifestFile);$(MSBuildProjectDirectory)\README.md;$(MSBuildProjectDirectory)\CHANGELOG.md;$(MSBuildProjectDirectory)\icon.png;$(MSBuildProjectDirectory)\credits.txt;$(MSBuildProjectDirectory)\..\LICENSE" DestinationFolder="$(PackageFolder)" />
+    <ZipDirectory SourceDirectory="$(PackageFolder)" DestinationFile="$(PackageArchive)" Overwrite="true" />
+    <Message Importance="high" Text="Publish-ready archive: $(PackageArchive)" />
+  </Target>
+
+  <Target Name="CompleteCleanup" AfterTargets="Clean" DependsOnTargets="SetPackagePaths" Condition="'$(DesignTimeBuild)' != 'true'">
+    <RemoveDir Directories="$(PackageFolder)" />
+    <Delete Files="$(PluginInfoFile);$(ManifestFile);$(PackageArchive)" />
+    <Delete Files="$(InstallFolder)\$(TargetFileName);$(InstallFolder)\FreehandCharting.assets" Condition="'$(DeployMod)' == 'true'" />
   </Target>
 </Project>

@@ -453,6 +453,7 @@ namespace FreehandCharting
                 erasing = eraseOnPaper = false;
                 if (borrow)
                 {
+                    PlayQuillSound(.4f, .6f);
                     CancelRuler(chart);
                     ClearStroke();
                     canPlaceLabel = false;
@@ -495,6 +496,7 @@ namespace FreehandCharting
             bool primaryHeld = Input.GetMouseButton(0) || GameInput.GetKey(InputName.PickUp);
             if (selectedTool == ChartTool.Eraser && primaryDown && overInk)
             {
+                PlayQuillSound(.4f, .6f);
                 erasing = true;
                 eraseOnPaper = false;
             }
@@ -543,7 +545,11 @@ namespace FreehandCharting
                 if (moved) points.Add(tip);
                 if (moved && !MapChart.drawing && state && state.CanSave && (tracing || (mouse - penDownScreen).sqrMagnitude >= 16f))
                 {
-                    if (!tracing) table.ToggleRuler(false);
+                    if (!tracing)
+                    {
+                        table.ToggleRuler(false);
+                        PlayQuillSound();
+                    }
                     tracing = true;
                     UpdateStroke();
                 }
@@ -720,6 +726,12 @@ namespace FreehandCharting
             chart.UpdateTexture();
         }
 
+        private static void PlayQuillSound(float minPitch = .9f, float maxPitch = 1.1f)
+        {
+            var sounds = UISoundPlayer.instance;
+            if (sounds) sounds.PlayUISound(UISounds.write, 1f, UnityEngine.Random.Range(minPitch, maxPitch));
+        }
+
         private void Stamp()
         {
             string name = ChartText.Filter(label).Trim();
@@ -737,6 +749,7 @@ namespace FreehandCharting
             state.Page.marks.Add(mark);
             ArmPen();
             state.Save();
+            PlayQuillSound();
         }
 
         private bool OnPaper(Vector2 local)
