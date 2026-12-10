@@ -18,7 +18,8 @@ namespace FreehandCharting
         internal static void Load(Font face)
         {
             font = face;
-            Material = new Material(Shader.Find("Sprites/Default")) { mainTexture = font.material.mainTexture, name = "Mayonice" };
+            // Dynamic font atlases contain alpha only; the text shader supplies the ink RGB.
+            Material = new Material(Shader.Find("GUI/Text Shader")) { mainTexture = font.material.mainTexture, name = "Mayonice" };
             font.material = Material;
         }
 
