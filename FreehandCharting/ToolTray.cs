@@ -43,6 +43,7 @@ namespace FreehandCharting
             obj.transform.localScale = pose.Scale;
             obj.transform.localRotation = pose.Rotation;
             var hit = obj.AddComponent<BoxCollider>();
+            hit.isTrigger = true;
             hit.center = mesh.bounds.center;
             hit.size = mesh.bounds.size + new Vector3(.004f, .006f, .002f);
             var button = obj.AddComponent<ChartKitButton>();
